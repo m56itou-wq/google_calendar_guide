@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Googleカレンダー超入門ガイド＆体験シミュレーター</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        hygge: {
+                            bg: '#FAF7F2',       /* リネンホワイト / 優しいペールアイボリー */
+                            card: '#FFFFFF',     /* ホワイト */
+                            text: '#423E3B',     /* チャコールオーク / 暖かみのある墨色 */
+                            woodLight: '#EADFD3',/* 明るいパイン材 / バーチウッド */
+                            woodDark: '#D9C5B2', /* 落ち着いたオーク材 */
+                            accent: '#DEB887',   /* バーリウッド（アクセントカラー） */
+                            accentSoft: '#F3EDE4', /* ふわっとしたベージュ */
+                            sage: '#8FA190',     /* 北欧のセージグリーン（自然を連想させる調和色） */
+                            sageLight: '#EBF0EC',/* 淡いセージグリーン */
+                            gray: '#A9A9A9',     /* ダークグレー */
+                            
+                            /* Googleカレンダーをヒュッゲに染めるお洒落なマイルドカラー */
+                            calBlue: '#7A96B2',   /* ノルディックブルー */
+                            calGreen: '#8FA190',  /* セージグリーン */
+                            calYellow: '#E6C18E', /* バーチゴールド */
+                            calRed: '#C9948A',    /* テラコッタピンク */
+                            calHoliday: '#D9A094' /* 祝日用のマイルドな赤 */
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', '"Noto Sans JP"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons (CDN) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* スムーズスクロール */
+        html {
+            scroll-behavior: smooth;
+        }
+        /* 北欧ミニマルなスクロールバー */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FAF7F2;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D9C5B2;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #DEB887;
+        }
+        /* スムーズトランジション */
+        .transition-hygge {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        /* 体験ステップ強調用の優しく温かいゆらぎ（ゴールド） */
+        @keyframes pulse-border {
+            0%, 100% {
+                outline: 3px solid #DEB887;
+                outline-offset: 2px;
+                box-shadow: 0 0 14px rgba(222, 184, 135, 0.6);
+            }
+            50% {
+                outline: 3px solid transparent;
+                outline-offset: 0px;
+                box-shadow: 0 0 0px rgba(222, 184, 135, 0);
+            }
+        }
+        .highlight-active {
+            animation: pulse-border 1.5s infinite;
+            position: relative;
+            z-index: 40;
+        }
+    </style>
+</head>
+<body class="bg-hygge-bg text-hygge-text font-sans antialiased selection:bg-hygge-accent/30 selection:text-hygge-text flex flex-col min-h-screen">
+
+    <!-- ヒーローヘッダー (Hygge & Wood ビジュアル) -->
+    <header class="relative overflow-hidden bg-hygge-card border-b border-hygge-woodLight py-10 px-6">
+        <!-- 北欧調アブストラクトウッドサークル装飾 (SVG) -->
+        <div class="absolute right-0 top-0 h-full w-1/3 opacity-20 pointer-events-none hidden md:block">
+            <svg viewBox="0 0 200 200" class="w-full h-full text-hygge-woodLight" fill="currentColor">
+                <path d="M40,-53C54.7,-43.8,71.3,-35.1,77.7,-21.8C84,-8.5,80.1,9.4,72.4,24.4C64.6,39.4,53,51.6,39.2,60.2C25.4,68.7,9.3,73.6,-6.9,71.5C-23.1,69.4,-39.4,60.2,-52.1,47.4C-64.8,34.6,-73.9,18.1,-75.4,1.1C-76.9,-16,-70.8,-33.5,-59.5,-44C-48.2,-54.5,-31.6,-57.9,-16.8,-63.9C-2.1,-69.9,10.7,-78.5,23.1,-75.6C35.5,-72.7,47.4,-58.3,40,-53Z" transform="translate(130, 100)" />
+            </svg>
+        </div>
+        <div class="absolute left-10 top-6 text-hygge-sage/30">
+            <!-- 温かなハーブティー風SVG -->
+            <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3v4M12 11v10M9 11h6M10 21h4" />
+            </svg>
+        </div>
+
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
+            <div class="space-y-3 max-w-2xl">
+                <div class="inline-flex items-center gap-2 bg-hygge-sageLight text-hygge-sage px-3 py-1 rounded-full text-xs font-medium tracking-wider">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 体験型インタラクティブ・レッスン
+                </div>
+                <h1 class="text-2xl md:text-4xl font-normal text-hygge-text tracking-tight leading-tight">
+                    Googleカレンダー <br><span class="font-bold text-hygge-accent">やさしい暮らしの入門書</span>
+                </h1>
+                <p class="text-xs md:text-sm text-hygge-text/80 leading-relaxed font-light">
+                    まるで自分だけのお気に入りのスケジュール帳を手にとるように。<br>
+                    左側のやさしい解説を読みながら、右側のシミュレーターを実際にポチポチと触って、心地よくデジタルな予定管理を始めましょう。
+                </p>
+            </div>
+            
+            <div class="w-full md:w-auto mt-2 md:mt-0 flex items-center gap-3 bg-hygge-accentSoft/60 border border-hygge-woodLight px-4 py-3 rounded-2xl text-xs font-light max-w-md">
+                <i data-lucide="help-circle" class="w-5 h-5 text-hygge-accent shrink-0"></i>
+                <span class="text-hygge-text/90 leading-relaxed">
+                    左側の手順を追いながら、右側のカレンダー画面で<strong>作成</strong>や<strong>削除</strong>を実際にシミュレーションできます！
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- 左：ガイド・説明手順パネル (5/12) -->
+        <div class="lg:col-span-5 flex flex-col space-y-4">
+            
+            <!-- ステップ進行状況 -->
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-hygge-woodLight/60">
+                <div class="flex justify-between items-center mb-3">
+                    <span class="text-xs font-bold text-hygge-gray uppercase tracking-widest">ROADMAP / 道しるべ</span>
+                    <span id="step-badge" class="text-xs bg-hygge-accent text-white font-bold px-3 py-1 rounded-full shadow-sm">ステップ 1 / 5</span>
+                </div>
+                <!-- プログレスバー -->
+                <div class="w-full bg-hygge-accentSoft h-2 rounded-full overflow-hidden mb-4 border border-hygge-woodLight/30">
+                    <div id="step-progress" class="bg-hygge-accent h-full transition-all duration-300 rounded-full" style="width: 20%;"></div>
+                </div>
+                <!-- ステップボタン一覧 -->
+                <div class="grid grid-cols-5 gap-1.5 text-center">
+                    <button onclick="goToStep(1)" id="step-tab-1" class="text-[11px] py-1.5 rounded-xl font-medium bg-hygge-accent text-white transition-hygge font-bold shadow-sm">1. 基本</button>
+                    <button onclick="goToStep(2)" id="step-tab-2" class="text-[11px] py-1.5 rounded-xl font-medium bg-hygge-bg text-hygge-text/70 hover:bg-hygge-accentSoft transition-hygge">2. 作成</button>
+                    <button onclick="goToStep(3)" id="step-tab-3" class="text-[11px] py-1.5 rounded-xl font-medium bg-hygge-bg text-hygge-text/70 hover:bg-hygge-accentSoft transition-hygge">3. 編集</button>
+                    <button onclick="goToStep(4)" id="step-tab-4" class="text-[11px] py-1.5 rounded-xl font-medium bg-hygge-bg text-hygge-text/70 hover:bg-hygge-accentSoft transition-hygge">4. 便利</button>
+                    <button onclick="goToStep(5)" id="step-tab-5" class="text-[11px] py-1.5 rounded-xl font-medium bg-hygge-bg text-hygge-text/70 hover:bg-hygge-accentSoft transition-hygge">5. 共有</button>
+                </div>
+            </div>
+
+            <!-- ガイド本文カード -->
+            <div class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-hygge-woodLight/60 flex-1 flex flex-col justify-between min-h-[440px]">
+                <div>
+                    <!-- ステップ 1 -->
+                    <div id="guide-step-1" class="space-y-4">
+                        <div class="flex items-center gap-3 text-hygge-accent mb-2">
+                            <span class="p-2 bg-hygge-accentSoft rounded-2xl flex items-center justify-center">
+                                <i data-lucide="eye" class="w-6 h-6"></i>
+                            </span>
+                            <h2 class="text-lg font-bold text-hygge-text">ステップ1: 画面の見方を覚えよう</h2>
+                        </div>
+                        
+                        <p class="text-hygge-text/80 leading-relaxed text-xs md:text-sm font-light">
+                            カレンダーの引き出しを開くと、あなたの予定が並ぶ「メイン画面」が見えます。まずは基本となる3つの居心地よいパーツを確認しましょう。
+                        </p>
+
+                        <div class="space-y-3 mt-4">
+                            <div class="p-3 bg-hygge-bg rounded-2xl border border-hygge-woodLight/40 hover:border-hygge-accent transition-hygge">
+                                <span class="inline-block px-2 py-0.5 bg-hygge-accentSoft text-hygge-accent text-[10px] font-bold rounded-lg mb-1">1. 左サイドバー</span>
+                                <p class="text-[11px] text-hygge-text/80 font-light leading-relaxed">新しい予定を作る大きな「＋作成」ボタンや、家族や祝日の予定を重ねるマイカレンダーがあります。</p>
+                            </div>
+                            <div class="p-3 bg-hygge-bg rounded-2xl border border-hygge-woodLight/40 hover:border-hygge-accent transition-hygge">
+                                <span class="inline-block px-2 py-0.5 bg-hygge-sageLight text-hygge-sage text-[10px] font-bold rounded-lg mb-1">2. 表示切り替えボタン</span>
+                                <p class="text-[11px] text-hygge-text/80 font-light leading-relaxed">画面右上にある「月」「週」などのボタンで、カレンダーの見た目を好みに切り替えられます。</p>
+                            </div>
+                            <div class="p-3 bg-hygge-bg rounded-2xl border border-hygge-woodLight/40 hover:border-hygge-accent transition-hygge">
+                                <span class="inline-block px-2 py-0.5 bg-blue-100 text-hygge-calBlue text-[10px] font-bold rounded-lg mb-1">3. メイン画面</span>
+                                <p class="text-[11px] text-hygge-text/80 font-light leading-relaxed">日付ごとのマス目です。手帳を埋めるように、あなたの毎日の歩みがここに彩られます。</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-hygge-accentSoft/40 border border-hygge-woodLight rounded-2xl p-4 text-[11px] text-hygge-text/95 flex gap-2.5 mt-4">
+                            <i data-lucide="info" class="w-5 h-5 text-hygge-accent shrink-0"></i>
+                            <div>
+                                <strong class="text-hygge-text">お試しアクション：</strong><br>
+                                右側のカレンダー画面右上にある、金色にゆらめく<span class="font-semibold underline text-hygge-accent cursor-pointer">「週 / 月」切り替え</span>をポチポチ押して、表示が変わる様子を体験してみましょう！
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ステップ 2 -->
+                    <div id="guide-step-2" class="space-y-4 hidden">
+                        <div class="flex items-center gap-3 text-hygge-accent mb-2">
+                            <span class="p-2 bg-hygge-accentSoft rounded-2xl flex items-center justify-center">
+                                <i data-lucide="plus" class="w-6 h-6"></i>
+                            </span>
+                            <h2 class="text-lg font-bold text-hygge-text">ステップ2: 予定を登録してみよう</h2>
+                        </div>
+                        
+                        <p class="text-hygge-text/80 leading-relaxed text-xs md:text-sm font-light">
+                            新しい予定の書き込みはとても簡単です。手帳にペンを添えるように、次の2つの方法から自由に登録できます。
+                        </p>
+
+                        <div class="space-y-3 text-xs text-hygge-text/85 font-light">
+                            <div class="flex items-start gap-3 p-3 bg-hygge-bg rounded-2xl border border-hygge-woodLight/40">
+                                <span class="w-5 h-5 bg-hygge-accentSoft text-hygge-accent rounded-full flex items-center justify-center font-bold shrink-0 text-[10px]">A</span>
+                                <div>
+                                    <strong class="text-hygge-text block font-semibold mb-0.5">左上の「＋ 作成」ボタンを押す</strong>
+                                    一番確実でわかりやすい方法です。クリックすると小さな予定作成の小窓が開きます。
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3 p-3 bg-hygge-bg rounded-2xl border border-hygge-woodLight/40">
+                                <span class="w-5 h-5 bg-hygge-accentSoft text-hygge-accent rounded-full flex items-center justify-center font-bold shrink-0 text-[10px]">B</span>
+                                <div>
+                                    <strong class="text-hygge-text block font-semibold mb-0.5">入れたい日のマス目を直接クリックする</strong>
+                                    「ここにこれを入れよう」と直感的に書き込める、手軽なショートカットです。
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-[#FAF7F2] border border-hygge-woodLight rounded-2xl p-4 text-[11px] text-hygge-text/90 space-y-2 mt-4">
+                            <p class="font-bold text-xs text-hygge-accent flex items-center gap-1">
+                                <i data-lucide="pencil" class="w-4 h-4"></i> 🎯 実際にやってみよう！
+                            </p>
+                            <ol class="list-decimal pl-4 space-y-1.5 font-light">
+                                <li>右側のカレンダーの左上にある、金色にゆらめく<strong class="text-hygge-accent underline">「＋ 作成」ボタン</strong>をクリック。</li>
+                                <li>愛らしい作成画面（ポップアップ）が現れます。</li>
+                                <li>好きなタイトル（例: 「美容院 💇‍♀️」「旅行 ✈️」など）を入力。</li>
+                                <li>右下の<strong class="bg-hygge-accent text-white px-2.5 py-1 rounded-xl font-bold shadow-sm">保存</strong>ボタンを押してみましょう。カレンダーに追加されます！</li>
+                            </ol>
+                        </div>
+                    </div>
+
+                    <!-- ステップ 3 -->
+                    <div id="guide-step-3" class="space-y-4 hidden">
+                        <div class="flex items-center gap-3 text-hygge-accent mb-2">
+                            <span class="p-2 bg-hygge-accentSoft rounded-2xl flex items-center justify-center">
+                                <i data-lucide="edit" class="w-6 h-6"></i>
+                            </span>
+                            <h2 class="text-lg font-bold text-hygge-text">ステップ3: 予定を編集・削除しよう</h2>
+                        </div>
+                        
+                        <p class="text-hygge-text/80 leading-relaxed text-xs md:text-sm font-light">
+                            「予定の時間が少しずれた」「お出かけが中止になってしまった」というときも、慌てる必要はありません。数回のクリックで優しく直せます。
+                        </p>
+
+                        <div class="space-y-3 text-xs text-hygge-text/85 font-light">
+                            <div class="flex items-start gap-2.5">
+                                <i data-lucide="pencil" class="w-4 h-4 text-hygge-sage shrink-0 mt-0.5"></i>
+                                <span><strong>編集する：</strong>予定をクリックすると詳細なポップアップが出現します。ペンのマーク（編集）を押すと、内容や時間を細かく直せます。</span>
+                            </div>
+                            <div class="flex items-start gap-2.5">
+                                <i data-lucide="trash-2" class="w-4 h-4 text-hygge-calRed shrink-0 mt-0.5"></i>
+                                <span><strong>削除する：</strong>同じように予定をクリックして、ゴミ箱マークを押すだけで一瞬にしてすっきりと片づけられます。</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-[#FAF7F2] border border-hygge-woodLight rounded-2xl p-4 text-[11px] text-hygge-text/90 space-y-2 mt-4">
+                            <p class="font-bold text-xs text-hygge-accent flex items-center gap-1">
+                                <i data-lucide="pencil" class="w-4 h-4"></i> 🎯 実際にやってみよう！
+                            </p>
+                            <ol class="list-decimal pl-4 space-y-1.5 font-light">
+                                <li>右側のカレンダーから、すでに並んでいる<strong class="text-hygge-accent underline cursor-pointer">「ランチミーティング 🍱」</strong>（または自分で作った予定）をそっとクリック。</li>
+                                <li>小窓が開くので、左下の<strong class="text-hygge-calRed font-bold hover:underline cursor-pointer">🗑️ 予定を削除</strong>ボタンを押してみてください。</li>
+                                <li>手帳から予定がパッと消えたら大成功です！</li>
+                            </ol>
+                        </div>
+                    </div>
+
+                    <!-- ステップ 4 -->
+                    <div id="guide-step-4" class="space-y-4 hidden">
+                        <div class="flex items-center gap-3 text-hygge-accent mb-2">
+                            <span class="p-2 bg-hygge-accentSoft rounded-2xl flex items-center justify-center">
+                                <i data-lucide="bookmark" class="w-6 h-6"></i>
+                            </span>
+                            <h2 class="text-lg font-bold text-hygge-text">ステップ4: 覚えておくと便利な設定</h2>
+                        </div>
+                        
+                        <p class="text-hygge-text/80 leading-relaxed text-xs md:text-sm font-light">
+                            カレンダーをもっと暮らしに寄り添うものにするための「3つの温かいコツ」です。
+                        </p>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-2">
+                            <div class="p-3 bg-hygge-accentSoft/30 border border-hygge-woodLight/40 rounded-2xl text-center space-y-1">
+                                <span class="text-xl">⏰</span>
+                                <h4 class="font-bold text-[11px] text-hygge-text">通知設定</h4>
+                                <p class="text-[9px] text-hygge-text/80 leading-relaxed font-light">「開始10分前」などにお知らせし、遅刻や忘れ物をやさしく防ぎます。</p>
+                            </div>
+                            <div class="p-3 bg-hygge-sageLight/50 border border-hygge-sage/10 rounded-2xl text-center space-y-1">
+                                <span class="text-xl">🔁</span>
+                                <h4 class="font-bold text-[11px] text-hygge-text">繰り返し</h4>
+                                <p class="text-[9px] text-hygge-text/80 leading-relaxed font-light">「毎週水曜日」など、定期的なゴミの日やお稽古事を自動でまとめて登録。</p>
+                            </div>
+                            <div class="p-3 bg-hygge-accentSoft/30 border border-hygge-woodLight/40 rounded-2xl text-center space-y-1">
+                                <span class="text-xl">🎨</span>
+                                <h4 class="font-bold text-[11px] text-hygge-text">カラー変更</h4>
+                                <p class="text-[9px] text-hygge-text/80 leading-relaxed font-light">「仕事はブルー」「おやすみはピンク」のように、お気に入りの色で予定を区別。</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-hygge-bg rounded-2xl p-4 text-[11px] text-hygge-text/85 font-light leading-relaxed border border-hygge-woodLight/30">
+                            <span class="font-bold text-hygge-text block mb-1">💡 終日（しゅうじつ）予定とは？</span>
+                            時間を指定しない、カレンダーの最上部に大きく帯状で並ぶ予定です（例: 「誕生日 🎂」「連休 🏕️」など）。時間に縛られない特別な日を彩りましょう。
+                        </div>
+                    </div>
+
+                    <!-- ステップ 5 -->
+                    <div id="guide-step-5" class="space-y-4 hidden">
+                        <div class="flex items-center gap-3 text-hygge-accent mb-2">
+                            <span class="p-2 bg-hygge-accentSoft rounded-2xl flex items-center justify-center">
+                                <i data-lucide="users" class="w-6 h-6"></i>
+                            </span>
+                            <h2 class="text-lg font-bold text-hygge-text">ステップ5: 家族や友人と共有しよう</h2>
+                        </div>
+                        
+                        <p class="text-hygge-text/80 leading-relaxed text-xs md:text-sm font-light">
+                            自分だけの手帳を超えて、大切な人とカレンダーを重ね合わせる。これこそがデジタル手帳の一番のうれしい機能です。
+                        </p>
+
+                        <div class="space-y-3 text-xs text-hygge-text/85 font-light">
+                            <div class="flex items-start gap-3 bg-hygge-bg p-3.5 rounded-2xl border border-hygge-woodLight/40">
+                                <span class="text-xl mt-0.5">👤</span>
+                                <div>
+                                    <strong class="text-hygge-text block font-semibold mb-0.5">カレンダーごと全体を共有する</strong>
+                                    設定から相手のGmailを追加すると、お互いの予定がひとつの手帳に重なります。「今日は遅くなるのかな？」といった連絡もカレンダーからそっと確認。
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3 bg-hygge-bg p-3.5 rounded-2xl border border-hygge-woodLight/40">
+                                <span class="text-xl mt-0.5">📅</span>
+                                <div>
+                                    <strong class="text-hygge-text block font-semibold mb-0.5">祝日などのカレンダーを重ねて表示</strong>
+                                    「日本の祝日」や「天気予報」を重ねることで、お出かけ計画がもっとスムーズに。左サイドバーからボタン一つで表示/非表示を切り替えられます。
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-hygge-sageLight/60 border border-hygge-sage/20 rounded-2xl p-4 text-[11px] text-hygge-sage font-medium">
+                            <p class="font-bold text-xs flex items-center gap-1 mb-1">
+                                <i data-lucide="check-circle" class="w-4 h-4"></i> 🎉 おめでとうございます！
+                            </p>
+                            カレンダーの基本はこれでばっちりです。<br>
+                            あなたの本物のスマートフォンやパソコンから、心ときめく毎日の予定管理をぜひスタートさせてみてくださいね。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- コントロールボタン -->
+                <div class="flex justify-between items-center pt-4 border-t border-hygge-woodLight mt-6">
+                    <button id="prev-btn" onclick="prevStep()" class="px-4 py-2 border border-hygge-woodLight rounded-xl text-xs font-medium text-hygge-text hover:bg-hygge-accentSoft transition-hygge disabled:opacity-50 disabled:pointer-events-none" disabled>
+                        ← 戻る
+                    </button>
+                    <button id="next-btn" onclick="nextStep()" class="px-5 py-2 bg-hygge-accent text-white rounded-xl text-xs font-bold hover:bg-hygge-accent/80 shadow-md shadow-hygge-accent/20 transition-all">
+                        次のステップへ →
+                    </button>
+                </div>
+            </div>
+
+            <!-- お役立ち豆知識 -->
+            <div class="bg-gradient-to-r from-hygge-woodDark to-hygge-accent text-white rounded-3xl p-5 shadow-sm">
+                <h3 class="font-bold text-xs md:text-sm mb-1.5 flex items-center gap-1.5">
+                    <i data-lucide="lamp" class="w-4 h-4 text-white"></i> 暮らしを心地よく整えるヒント
+                </h3>
+                <p class="text-[11px] text-white/95 leading-relaxed font-light" id="tips-box">
+                    スマホアプリ（iPhone/Android）も同じGoogleアカウントでログインすれば、自動で予定が同期されます。パソコンで入れてスマホで確認するのが一番オススメです！
+                </p>
+            </div>
+
+        </div>
+
+        <!-- 右：インタラクティブ・シミュレーター (7/12) -->
+        <div class="lg:col-span-7 flex flex-col space-y-4">
+            
+            <!-- シミュレーターの見出し -->
+            <div class="bg-white px-5 py-3 rounded-2xl shadow-sm border border-hygge-woodLight/60 flex justify-between items-center text-xs">
+                <span class="font-medium text-hygge-text/80 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 bg-hygge-sage rounded-full animate-pulse"></span>
+                    私のリネンカレンダー（体験用シミュレーター）
+                </span>
+                <button onclick="resetSimulator()" class="text-hygge-calRed font-bold hover:underline flex items-center gap-1 transition-hygge">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> カレンダーをリセットする
+                </button>
+            </div>
+
+            <!-- Googleカレンダー風 UI (Hyggeカスタマイズ) -->
+            <div class="bg-white rounded-3xl shadow-md border border-hygge-woodLight/80 overflow-hidden flex flex-col md:flex-row h-[590px] text-xs">
+                
+                <!-- カレンダー左サイドバー (PCのみ) -->
+                <div class="w-full md:w-48 bg-white border-b md:border-b-0 md:border-r border-hygge-woodLight/60 p-4 flex flex-col space-y-4 shrink-0">
+                    
+                    <!-- 作成ボタン -->
+                    <button id="sim-create-btn" onclick="openCreateModal()" class="flex items-center space-x-3 px-5 py-3 bg-[#FAF7F2] hover:bg-hygge-accentSoft/60 text-hygge-text font-bold rounded-2xl shadow-sm border border-hygge-woodLight transition-all transform active:scale-95 group">
+                        <!-- 北欧風手帳にペンを添えるプラスアイコン -->
+                        <div class="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-sm text-hygge-accent group-hover:rotate-90 transition-transform duration-300">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        </div>
+                        <span class="text-xs font-semibold">新規登録</span>
+                    </button>
+
+                    <!-- ミニカレンダー (デザイン用ダミー) -->
+                    <div class="hidden md:block space-y-1">
+                        <div class="flex justify-between items-center font-bold text-hygge-text px-1 mb-2">
+                            <span>2026年6月</span>
+                            <div class="flex space-x-1.5 text-hygge-gray">
+                                <i data-lucide="chevron-left" class="w-3 h-3 cursor-pointer hover:text-hygge-accent"></i>
+                                <i data-lucide="chevron-right" class="w-3 h-3 cursor-pointer hover:text-hygge-accent"></i>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-7 text-center text-[10px] text-hygge-gray font-semibold mb-1">
+                            <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+                        </div>
+                        <div class="grid grid-cols-7 text-center gap-y-1.5 text-[10px] text-hygge-text font-light">
+                            <span class="text-hygge-gray/40">31</span>
+                            <span>1</span><span>2</span><span>3</span>
+                            <span class="bg-hygge-accent text-white rounded-full font-bold w-4 h-4 mx-auto flex items-center justify-center shadow-sm">4</span>
+                            <span>5</span><span>6</span>
+                            <span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span>
+                            <span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span>
+                            <span class="text-hygge-gray/40">...</span>
+                        </div>
+                    </div>
+
+                    <!-- マイカレンダーチェックボックス -->
+                    <div class="hidden md:block border-t border-hygge-woodLight/50 pt-3">
+                        <span class="font-bold text-[10px] text-hygge-gray block mb-2 uppercase tracking-wider">カレンダーの重ね合わせ</span>
+                        <div class="space-y-2 text-[11px] font-light">
+                            <label class="flex items-center space-x-2 text-hygge-text cursor-pointer">
+                                <input type="checkbox" checked class="rounded-lg border-hygge-woodLight text-hygge-accent focus:ring-hygge-accent w-3.5 h-3.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-hygge-calBlue"></span>
+                                <span>自分の予定</span>
+                            </label>
+                            <label class="flex items-center space-x-2 text-hygge-text cursor-pointer">
+                                <input type="checkbox" checked id="holiday-checkbox" onchange="toggleHoliday()" class="rounded-lg border-hygge-woodLight text-hygge-accent focus:ring-hygge-accent w-3.5 h-3.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-hygge-calHoliday"></span>
+                                <span>日本の祝日</span>
+                            </label>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- カレンダーメイン部 -->
+                <div class="flex-1 flex flex-col h-full bg-white overflow-hidden">
+                    
+                    <!-- カレンダーヘッダー -->
+                    <div class="flex items-center justify-between px-4 py-3 border-b border-hygge-woodLight/60 bg-[#FAF7F2]/40">
+                        <!-- 日付送り -->
+                        <div class="flex items-center space-x-3">
+                            <button class="px-3 py-1.5 border border-hygge-woodLight hover:bg-hygge-accentSoft rounded-xl text-xs font-semibold text-hygge-text transition-hygge shadow-sm bg-white">今日</button>
+                            <div class="flex space-x-1 text-hygge-gray">
+                                <button class="p-1.5 hover:bg-white rounded-full transition-hygge"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                                <button class="p-1.5 hover:bg-white rounded-full transition-hygge"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                            </div>
+                            <h2 class="text-xs md:text-sm font-bold text-hygge-text ml-1">2026年6月</h2>
+                        </div>
+
+                        <!-- 表示切り替えタブ（月/週） -->
+                        <div class="flex border border-hygge-woodLight rounded-xl overflow-hidden shrink-0 bg-white shadow-sm" id="sim-view-toggle">
+                            <button onclick="switchView('week')" id="btn-view-week" class="px-3 py-1.5 text-xs font-medium bg-white text-hygge-text hover:bg-hygge-accentSoft border-r border-hygge-woodLight transition-colors">週</button>
+                            <button onclick="switchView('month')" id="btn-view-month" class="px-3 py-1.5 text-xs font-bold bg-hygge-accentSoft text-hygge-accent transition-colors">月</button>
+                        </div>
+                    </div>
+
+                    <!-- カレンダー本体エリア（月表示と週表示が切り替わる） -->
+                    <div class="flex-1 overflow-y-auto p-3" id="calendar-body">
+                        
+                        <!-- 月表示ビュー (デフォルト) -->
+                        <div id="view-month" class="h-full flex flex-col">
+                            <div class="grid grid-cols-7 text-center text-[10px] text-hygge-gray font-semibold border-b border-hygge-woodLight pb-1 shrink-0">
+                                <span class="text-hygge-calRed">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="text-hygge-calBlue">土</span>
+                            </div>
+                            
+                            <!-- 月のグリッド（1週分＋前後を美しく表現） -->
+                            <div class="grid grid-cols-7 grid-rows-5 flex-1 mt-1.5 gap-1.5">
+                                <!-- 5/31 -->
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 bg-[#FAF7F2]/50 min-h-[75px] flex flex-col justify-between">
+                                    <span class="text-hygge-gray/50 font-medium text-right pr-1">31</span>
+                                </div>
+                                <!-- 6/1 -->
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 hover:bg-[#FAF7F2] transition-colors cursor-pointer min-h-[75px] flex flex-col justify-between" onclick="openCreateModalWithDate('6月1日')">
+                                    <span class="text-hygge-text/80 font-medium text-right pr-1">1</span>
+                                    <div></div>
+                                </div>
+                                <!-- 6/2 -->
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 hover:bg-[#FAF7F2] transition-colors cursor-pointer min-h-[75px] flex flex-col justify-between" onclick="openCreateModalWithDate('6月2日')">
+                                    <span class="text-hygge-text/80 font-medium text-right pr-1">2</span>
+                                    <div class="bg-hygge-accentSoft text-hygge-accent px-1.5 py-0.5 rounded-lg text-[10px] truncate shadow-sm font-semibold" onclick="event.stopPropagation(); showSuccessBubble('固定されたサンプル予定です。体験では他の日付への追加や削除ができます！')">🚙 出張</div>
+                                </div>
+                                <!-- 6/3 -->
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 hover:bg-[#FAF7F2] transition-colors cursor-pointer min-h-[75px] flex flex-col justify-between" onclick="openCreateModalWithDate('6月3日')">
+                                    <span class="text-hygge-text/80 font-medium text-right pr-1">3</span>
+                                    <div></div>
+                                </div>
+                                <!-- 6/4 (今日) -->
+                                <div id="cell-today" class="border-2 border-hygge-accent bg-[#FDFBF7] rounded-xl p-1 hover:bg-[#FAF7F2] transition-colors cursor-pointer min-h-[75px] flex flex-col" onclick="openCreateModalWithDate('6月4日')">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <span class="text-xs bg-hygge-accent text-white w-4.5 h-4.5 rounded-full flex items-center justify-center font-bold shadow-sm">4</span>
+                                        <span class="text-[9px] text-hygge-accent font-semibold pr-1">今日</span>
+                                    </div>
+                                    <!-- 予定が入るコンテナ -->
+                                    <div id="today-events-container" class="space-y-1 overflow-y-auto max-h-[50px] flex-1">
+                                        <!-- JSで動的に追加されます -->
+                                    </div>
+                                </div>
+                                <!-- 6/5 -->
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 hover:bg-[#FAF7F2] transition-colors cursor-pointer min-h-[75px] flex flex-col justify-between" onclick="openCreateModalWithDate('6月5日')">
+                                    <span class="text-hygge-text/80 font-medium text-right pr-1">5</span>
+                                    <div></div>
+                                </div>
+                                <!-- 6/6 -->
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 hover:bg-[#FAF7F2] transition-colors cursor-pointer min-h-[75px] flex flex-col justify-between" onclick="openCreateModalWithDate('6月6日')">
+                                    <span class="text-hygge-calBlue font-medium text-right pr-1">6</span>
+                                    <div></div>
+                                </div>
+
+                                <!-- 2週目 (日本の祝日用) -->
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 bg-[#FAF7F2]/30 min-h-[75px] flex flex-col justify-between" id="holiday-cell">
+                                    <span class="text-hygge-calRed font-medium text-right pr-1">7</span>
+                                    <div id="holiday-tag" class="bg-hygge-accentSoft text-hygge-calHoliday px-1.5 py-0.5 rounded-lg text-[9px] font-semibold truncate text-center">日本の祝日</div>
+                                </div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 hover:bg-[#FAF7F2] transition-colors cursor-pointer min-h-[75px] flex flex-col justify-between" onclick="openCreateModalWithDate('6月8日')">
+                                    <span class="text-hygge-text/80 font-medium text-right pr-1">8</span>
+                                </div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 hover:bg-[#FAF7F2] transition-colors cursor-pointer min-h-[75px] flex flex-col justify-between" onclick="openCreateModalWithDate('6月9日')">
+                                    <span class="text-hygge-text/80 font-medium text-right pr-1">9</span>
+                                </div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 hover:bg-[#FAF7F2] transition-colors cursor-pointer min-h-[75px] flex flex-col justify-between" onclick="openCreateModalWithDate('6月10日')">
+                                    <span class="text-hygge-text/80 font-medium text-right pr-1">10</span>
+                                </div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 hover:bg-[#FAF7F2] transition-colors cursor-pointer min-h-[75px] flex flex-col justify-between" onclick="openCreateModalWithDate('6月11日')">
+                                    <span class="text-hygge-text/80 font-medium text-right pr-1">11</span>
+                                </div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 hover:bg-[#FAF7F2] transition-colors cursor-pointer min-h-[75px] flex flex-col justify-between" onclick="openCreateModalWithDate('6月12日')">
+                                    <span class="text-hygge-text/80 font-medium text-right pr-1">12</span>
+                                </div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 hover:bg-[#FAF7F2] transition-colors cursor-pointer min-h-[75px] flex flex-col justify-between" onclick="openCreateModalWithDate('6月13日')">
+                                    <span class="text-hygge-calBlue font-medium text-right pr-1">13</span>
+                                </div>
+
+                                <!-- 3週目 -->
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-calRed pr-2 font-light">14</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-text/80 pr-2 font-light">15</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-text/80 pr-2 font-light">16</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-text/80 pr-2 font-light">17</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-text/80 pr-2 font-light">18</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-text/80 pr-2 font-light">19</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-calBlue pr-2 font-light">20</div>
+
+                                <!-- 4週目 -->
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-calRed pr-2 font-light">21</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-text/80 pr-2 font-light">22</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-text/80 pr-2 font-light">23</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-text/80 pr-2 font-light">24</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-text/80 pr-2 font-light">25</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-text/80 pr-2 font-light">26</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-calBlue pr-2 font-light">27</div>
+
+                                <!-- 5週目 -->
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-calRed pr-2 font-light">28</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-text/80 pr-2 font-light">29</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 min-h-[75px] text-right text-hygge-text/80 pr-2 font-light">30</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 bg-[#FAF7F2]/50 min-h-[75px] text-right text-hygge-gray/50 pr-2 font-light">1</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 bg-[#FAF7F2]/50 min-h-[75px] text-right text-hygge-gray/50 pr-2 font-light">2</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 bg-[#FAF7F2]/50 min-h-[75px] text-right text-hygge-gray/50 pr-2 font-light">3</div>
+                                <div class="border border-hygge-woodLight/40 rounded-xl p-1 bg-[#FAF7F2]/50 min-h-[75px] text-right text-hygge-gray/50 pr-2 font-light">4</div>
+                            </div>
+                        </div>
+
+                        <!-- 週表示ビュー (非表示) -->
+                        <div id="view-week" class="h-full flex flex-col hidden">
+                            <div class="grid grid-cols-8 text-center text-[10px] text-hygge-gray font-semibold border-b border-hygge-woodLight/50 pb-1.5 shrink-0">
+                                <span class="text-hygge-gray/60">時間</span>
+                                <span class="text-hygge-calRed">31 (日)</span>
+                                <span>1 (月)</span>
+                                <span>2 (火)</span>
+                                <span>3 (水)</span>
+                                <span class="bg-hygge-accentSoft text-hygge-accent rounded-lg px-1 text-[11px] font-bold">4 (木)</span>
+                                <span>5 (金)</span>
+                                <span class="text-hygge-calBlue">6 (土)</span>
+                            </div>
+                            
+                            <!-- 週ビューのタイムライングリッド -->
+                            <div class="grid grid-cols-8 flex-1 mt-1.5 overflow-y-auto max-h-[380px] border-t border-hygge-woodLight/40 divide-x divide-hygge-woodLight/40">
+                                <!-- 時間ラベル -->
+                                <div class="flex flex-col text-[9px] text-hygge-gray/80 text-right pr-2 space-y-9 pt-4">
+                                    <span>09:00</span>
+                                    <span>12:00</span>
+                                    <span>15:00</span>
+                                    <span>18:00</span>
+                                </div>
+                                <!-- 5/31 -->
+                                <div class="h-64 relative bg-[#FAF7F2]/20"></div>
+                                <!-- 6/1 -->
+                                <div class="h-64 relative hover:bg-[#FAF7F2]/30 cursor-pointer" onclick="openCreateModalWithDate('6月1日')"></div>
+                                <!-- 6/2 -->
+                                <div class="h-64 relative hover:bg-[#FAF7F2]/30 cursor-pointer animate-none" onclick="openCreateModalWithDate('6月2日')">
+                                    <!-- 模擬イベント(出張) -->
+                                    <div class="absolute top-4 left-0.5 right-0.5 bg-hygge-accentSoft text-hygge-accent p-1.5 rounded-xl text-[10px] shadow-sm font-semibold truncate border-l-4 border-hygge-accent">🚙 出張</div>
+                                </div>
+                                <!-- 6/3 -->
+                                <div class="h-64 relative hover:bg-[#FAF7F2]/30 cursor-pointer" onclick="openCreateModalWithDate('6月3日')"></div>
+                                <!-- 6/4 (今日) -->
+                                <div class="h-64 relative bg-[#FAF7F2]/10 hover:bg-[#FAF7F2]/30 cursor-pointer" onclick="openCreateModalWithDate('6月4日')">
+                                    <!-- 現在時刻ライン -->
+                                    <div class="absolute top-20 left-0 right-0 border-t border-hygge-calRed flex items-center z-10">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-hygge-calRed -ml-1"></span>
+                                    </div>
+                                    <!-- 今日の予定コンテナ(週表示用) -->
+                                    <div id="week-events-container" class="absolute inset-0">
+                                        <!-- JSで追加 -->
+                                    </div>
+                                </div>
+                                <!-- 6/5 -->
+                                <div class="h-64 relative hover:bg-[#FAF7F2]/30 cursor-pointer" onclick="openCreateModalWithDate('6月5日')"></div>
+                                <!-- 6/6 -->
+                                <div class="h-64 relative hover:bg-[#FAF7F2]/30 cursor-pointer" onclick="openCreateModalWithDate('6月6日')"></div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- カレンダーフッター -->
+                    <div class="p-3 bg-[#FAF7F2]/40 border-t border-hygge-woodLight/60 text-[10px] text-hygge-gray font-light text-center flex flex-wrap justify-between items-center gap-2">
+                        <span class="flex items-center gap-1"><i data-lucide="monitor" class="w-3.5 h-3.5"></i> パソコンでの手帳管理を想定したシミュレーション画面です</span>
+                        <div class="flex gap-3">
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 bg-hygge-accent rounded-sm shadow-sm"></span>体験予定</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 bg-hygge-calYellow rounded-sm shadow-sm"></span>その他</span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- モーダル：予定の新規作成 / 編集 (Hygge調ダイアログ) -->
+    <div id="create-modal" class="fixed inset-0 bg-hygge-text/40 hidden flex items-center justify-center z-50 p-4 transition-opacity duration-300">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden transform scale-95 transition-all border border-hygge-woodLight">
+            
+            <!-- ヘッダー -->
+            <div class="bg-[#FAF7F2] px-5 py-4 flex justify-between items-center border-b border-hygge-woodLight/50">
+                <h3 class="font-bold text-hygge-text flex items-center gap-2" id="modal-title">
+                    <i data-lucide="book-open" class="w-4 h-4 text-hygge-accent"></i> 予定の作成
+                </h3>
+                <button onclick="closeModal()" class="text-hygge-gray hover:text-hygge-text text-xl font-bold transition-hygge">×</button>
+            </div>
+
+            <!-- フォーム -->
+            <div class="p-6 space-y-4">
+                <!-- 予定タイトル -->
+                <div class="relative">
+                    <input type="text" id="event-title" placeholder="手帳のタイトルを追加" class="w-full text-base border-b-2 border-hygge-woodLight/60 focus:border-hygge-accent outline-none pb-1.5 font-medium transition-colors text-hygge-text bg-transparent placeholder-hygge-gray/50">
+                </div>
+
+                <!-- 日付/時間選択 -->
+                <div class="space-y-3 pt-2">
+                    <div class="flex items-center space-x-3 text-xs text-hygge-text/90">
+                        <span class="text-base text-hygge-accent flex items-center"><i data-lucide="calendar" class="w-4 h-4"></i></span>
+                        <span class="font-bold" id="modal-date-label">6月4日 (木)</span>
+                        <span class="text-hygge-woodLight">|</span>
+                        <select id="event-time" class="border border-hygge-woodLight/60 rounded-xl px-2 py-1 outline-none focus:border-hygge-accent bg-[#FAF7F2]/40 font-light cursor-pointer">
+                            <option value="all-day">⌛ 終日予定</option>
+                            <option value="09:00">⏰ 09:00 - 10:00</option>
+                            <option value="12:00" selected>⏰ 12:00 - 13:00</option>
+                            <option value="15:00">⏰ 15:00 - 16:00</option>
+                            <option value="18:00">⏰ 18:00 - 19:00</option>
+                        </select>
+                    </div>
+
+                    <!-- 通知設定 -->
+                    <div class="flex items-center space-x-3 text-xs text-hygge-text/90">
+                        <span class="text-base text-hygge-accent flex items-center"><i data-lucide="bell" class="w-4 h-4"></i></span>
+                        <select id="event-notification" class="border border-hygge-woodLight/60 rounded-xl px-2 py-1 outline-none focus:border-hygge-accent bg-[#FAF7F2]/40 font-light cursor-pointer">
+                            <option value="none">通知なし</option>
+                            <option value="10min" selected>10分前に通知</option>
+                            <option value="30min">30分前に通知</option>
+                            <option value="1day">1日前に通知</option>
+                        </select>
+                    </div>
+
+                    <!-- 色選択 -->
+                    <div class="flex items-center space-x-3 text-xs text-hygge-text/90">
+                        <span class="text-base text-hygge-accent flex items-center"><i data-lucide="palette" class="w-4 h-4"></i></span>
+                        <span class="font-light">手帳のカバー色:</span>
+                        <div class="flex space-x-2" id="color-picker">
+                            <button onclick="selectColor('#7A96B2')" class="w-4.5 h-4.5 rounded-full bg-hygge-calBlue border-2 border-white ring-2 ring-hygge-accent" id="color-blue"></button>
+                            <button onclick="selectColor('#8FA190')" class="w-4.5 h-4.5 rounded-full bg-hygge-calGreen" id="color-green"></button>
+                            <button onclick="selectColor('#E6C18E')" class="w-4.5 h-4.5 rounded-full bg-hygge-calYellow" id="color-yellow"></button>
+                            <button onclick="selectColor('#C9948A')" class="w-4.5 h-4.5 rounded-full bg-hygge-calRed" id="color-red"></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ゲスト/説明追加(モック) -->
+                <div class="space-y-1.5 pt-2">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-base text-hygge-accent"><i data-lucide="user-plus" class="w-4 h-4"></i></span>
+                        <input type="text" placeholder="ゲストを追加 (メールアドレスなど)" class="w-full text-xs border border-hygge-woodLight/60 rounded-xl p-2 outline-none focus:border-hygge-accent bg-hygge-bg/50" disabled>
+                    </div>
+                    <p class="text-[10px] text-hygge-gray/80 pl-6 leading-relaxed">※ゲスト招待機能はシミュレーター体験版では変更できません</p>
+                </div>
+
+            </div>
+
+            <!-- フッターボタン -->
+            <div class="bg-[#FAF7F2] px-5 py-3.5 flex justify-between items-center border-t border-hygge-woodLight/50">
+                <!-- 削除ボタン（編集時のみ表示） -->
+                <button id="modal-delete-btn" onclick="deleteEvent()" class="px-3 py-1.5 text-xs text-hygge-calRed font-bold hover:bg-hygge-calRed/10 rounded-xl transition-hygge hidden">
+                    🗑️ 予定を削除
+                </button>
+                <div class="flex space-x-2 ml-auto">
+                    <button onclick="closeModal()" class="px-4 py-1.5 border border-hygge-woodLight/80 text-xs font-bold text-hygge-text hover:bg-white rounded-xl transition-hygge bg-transparent">キャンセル</button>
+                    <button onclick="saveEvent()" class="px-5 py-1.5 bg-hygge-accent hover:bg-hygge-accent/80 text-xs font-bold text-white rounded-xl shadow-sm transition-hygge">保存</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- フッター -->
+    <footer class="bg-white border-t border-hygge-woodLight py-8 px-6 mt-12 text-center text-xs text-hygge-gray">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <p>© 2026 Googleカレンダー超入門 - 暮らしをやさしく整えるHyggeガイドブック</p>
+            <div class="flex space-x-4">
+                <a href="https://calendar.google.com" target="_blank" class="text-hygge-accent hover:underline font-semibold flex items-center gap-1">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i> 本物のGoogleカレンダーを開く
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 音声読み上げやナビゲーション用JS -->
+    <script>
+        // アプリケーション状態
+        let currentStep = 1;
+        const totalSteps = 5;
+
+        // カレンダーの表示形式（'month' または 'week'）
+        let currentView = 'month';
+
+        // 体験用予定データ (カラーは北欧マイルドに変換)
+        let events = [
+            {
+                id: "default-1",
+                title: "ランチミーティング 🍱",
+                date: "6月4日",
+                time: "12:00",
+                color: "#7A96B2", // calBlue
+                notification: "10min"
+            }
+        ];
+
+        // 新規・編集用の一時データ
+        let selectedDate = "6月4日";
+        let selectedColor = "#7A96B2"; // calBlue
+        let editingEventId = null;
+
+        // お役立ち豆知識リスト
+        const tipsList = [
+            "スマホアプリ（iPhone/Android）も同じGoogleアカウントでログインすれば、自動で予定が同期されます。パソコンで入れてスマホで確認するのが一番オススメです！",
+            "「日本の祝日」カレンダーを表示させておくと、旅行やイベントの予定を組むときにカレンダーを見るだけで連休がわかり、暮らしの設計が豊かになります。",
+            "予定を作成するとき、「毎日」「毎週」などの繰り返し設定をしておくと、ゴミ出しの日やお稽古事などを一括で登録でき、心にゆとりが生まれます。",
+            "カレンダーを家族やパートナーと共有すれば、お互いに『今日は遅くなる？』などの連絡を事前にカレンダーから確認できるようになります。",
+            "予定の時間だけでなく、詳細欄に「場所の住所」や「持ち物」を書いておくと、当日慌てずにリラックスして過ごせます。"
+        ];
+
+        // 初期化処理
+        window.onload = function() {
+            renderEvents();
+            updateGuideUI();
+        };
+
+        // 予定を描画
+        function renderEvents() {
+            const monthContainer = document.getElementById("today-events-container");
+            const weekContainer = document.getElementById("week-events-container");
+            
+            // クリア
+            monthContainer.innerHTML = "";
+            weekContainer.innerHTML = "";
+
+            // 6月4日の予定だけをフィルタリング
+            const todayEvents = events.filter(e => e.date === "6月4日" || e.date === "6月4日(木)");
+
+            todayEvents.forEach(event => {
+                // 月表示用の予定タグ
+                const eventElMonth = document.createElement("div");
+                eventElMonth.className = `text-[10px] text-white p-1 rounded-lg font-semibold truncate shadow-sm cursor-pointer transition-all hover:brightness-95 flex items-center justify-between mb-1`;
+                eventElMonth.style.backgroundColor = event.color;
+                eventElMonth.innerHTML = `
+                    <span class="truncate">${event.title}</span>
+                    <span class="text-[8px] opacity-80 shrink-0 ml-1">${event.time !== 'all-day' ? event.time : '終日'}</span>
+                `;
+                eventElMonth.onclick = (e) => {
+                    e.stopPropagation();
+                    openEditModal(event);
+                };
+                monthContainer.appendChild(eventElMonth);
+
+                // 週表示用の予定タグ
+                const eventElWeek = document.createElement("div");
+                eventElWeek.className = `absolute left-1 right-1 p-1.5 rounded-xl text-white font-semibold cursor-pointer shadow-sm border-l-4 transition-all hover:brightness-95 flex flex-col justify-between`;
+                eventElWeek.style.backgroundColor = event.color;
+                eventElWeek.style.borderLeftColor = "rgba(0,0,0,0.15)";
+                
+                // 簡易的に時間軸上の高さを設定
+                let top = "10px";
+                let height = "45px";
+                if (event.time === "09:00") { top = "20px"; }
+                else if (event.time === "12:00") { top = "85px"; height = "50px"; }
+                else if (event.time === "15:00") { top = "150px"; }
+                else if (event.time === "18:00") { top = "210px"; }
+                else { top = "5px"; height = "25px"; } // 終日
+
+                eventElWeek.style.top = top;
+                eventElWeek.style.height = height;
+
+                eventElWeek.innerHTML = `
+                    <div class="truncate text-[10px] font-bold leading-none">${event.title}</div>
+                    <div class="text-[8px] opacity-80 leading-none">${event.time !== 'all-day' ? event.time : '終日'}</div>
+                `;
+                eventElWeek.onclick = (e) => {
+                    e.stopPropagation();
+                    openEditModal(event);
+                };
+                weekContainer.appendChild(eventElWeek);
+            });
+        }
+
+        // ガイドのステップ切替
+        function goToStep(step) {
+            if (step >= 1 && step <= totalSteps) {
+                currentStep = step;
+                updateGuideUI();
+            }
+        }
+
+        function nextStep() {
+            if (currentStep < totalSteps) {
+                currentStep++;
+                updateGuideUI();
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 1) {
+                currentStep--;
+                updateGuideUI();
+            }
+        }
+
+        // ガイドUIの更新
+        function updateGuideUI() {
+            // 全ステップのコンテンツを隠す
+            for (let i = 1; i <= totalSteps; i++) {
+                document.getElementById(`guide-step-${i}`).classList.add("hidden");
+                // タブのスタイルリセット
+                const tab = document.getElementById(`step-tab-${i}`);
+                tab.className = "text-[11px] py-1.5 rounded-xl font-medium bg-hygge-bg text-hygge-text/70 hover:bg-hygge-accentSoft transition-hygge";
+            }
+
+            // 現在のステップを表示
+            document.getElementById(`guide-step-${currentStep}`).classList.remove("hidden");
+            
+            // アクティブタブのスタイル設定
+            const activeTab = document.getElementById(`step-tab-${currentStep}`);
+            activeTab.className = "text-[11px] py-1.5 rounded-xl font-medium bg-hygge-accent text-white transition-hygge font-bold shadow-sm";
+
+            // ボタン制御
+            document.getElementById("prev-btn").disabled = (currentStep === 1);
+            
+            const nextBtn = document.getElementById("next-btn");
+            if (currentStep === totalSteps) {
+                nextBtn.innerHTML = "最初から読む ↩";
+                nextBtn.onclick = () => goToStep(1);
+            } else {
+                nextBtn.innerHTML = "次のステップへ →";
+                nextBtn.onclick = nextStep;
+            }
+
+            // プログレスバーの更新
+            const percentage = (currentStep / totalSteps) * 100;
+            document.getElementById("step-progress").style.width = `${percentage}%`;
+            document.getElementById("step-badge").innerText = `ステップ ${currentStep} / ${totalSteps}`;
+
+            // 豆知識の更新
+            document.getElementById("tips-box").innerText = tipsList[currentStep - 1];
+
+            // シミュレーター上の関連要素を強調表示(ハイライト)
+            clearAllHighlights();
+            if (currentStep === 1) {
+                // 表示切り替えボタンをハイライト
+                document.getElementById("sim-view-toggle").classList.add("highlight-active");
+            } else if (currentStep === 2) {
+                // 新規作成ボタンをハイライト
+                document.getElementById("sim-create-btn").classList.add("highlight-active");
+            } else if (currentStep === 3) {
+                // カレンダーの「4日(今日)」セルをハイライト
+                document.getElementById("cell-today").classList.add("highlight-active");
+            }
+        }
+
+        function clearAllHighlights() {
+            document.getElementById("sim-view-toggle").classList.remove("highlight-active");
+            document.getElementById("sim-create-btn").classList.remove("highlight-active");
+            document.getElementById("cell-today").classList.remove("highlight-active");
+        }
+
+        // 表示切り替え
+        function switchView(view) {
+            currentView = view;
+            if (view === 'month') {
+                document.getElementById("view-month").classList.remove("hidden");
+                document.getElementById("view-week").classList.add("hidden");
+                document.getElementById("btn-view-month").className = "px-3 py-1.5 text-xs font-bold bg-hygge-accentSoft text-hygge-accent transition-colors";
+                document.getElementById("btn-view-week").className = "px-3 py-1.5 text-xs font-medium bg-white text-hygge-text hover:bg-hygge-accentSoft transition-colors";
+            } else {
+                document.getElementById("view-month").classList.add("hidden");
+                document.getElementById("view-week").classList.remove("hidden");
+                document.getElementById("btn-view-month").className = "px-3 py-1.5 text-xs font-medium bg-white text-hygge-text hover:bg-hygge-accentSoft transition-colors";
+                document.getElementById("btn-view-week").className = "px-3 py-1.5 text-xs font-bold bg-hygge-accentSoft text-hygge-accent transition-colors";
+            }
+        }
+
+        // 祝日トグル
+        function toggleHoliday() {
+            const checkbox = document.getElementById("holiday-checkbox");
+            const holidayCell = document.getElementById("holiday-cell");
+            const holidayTag = document.getElementById("holiday-tag");
+            
+            if (checkbox.checked) {
+                holidayCell.classList.add("bg-[#FAF7F2]/30");
+                holidayTag.style.display = "block";
+            } else {
+                holidayCell.classList.remove("bg-[#FAF7F2]/30");
+                holidayTag.style.display = "none";
+            }
+        }
+
+        // --- モーダル制御 ---
+        function openCreateModal() {
+            editingEventId = null;
+            document.getElementById("modal-title").innerHTML = `<i data-lucide="calendar-plus" class="w-4 h-4 text-hygge-accent"></i> 予定の新規追加`;
+            document.getElementById("event-title").value = "";
+            document.getElementById("event-time").value = "12:00";
+            document.getElementById("event-notification").value = "10min";
+            document.getElementById("modal-delete-btn").classList.add("hidden");
+            
+            selectedDate = "6月4日";
+            document.getElementById("modal-date-label").innerText = `${selectedDate} (木)`;
+            
+            selectColor("#7A96B2"); // デフォルトの青
+
+            document.getElementById("create-modal").classList.remove("hidden");
+            lucide.createIcons();
+        }
+
+        function openCreateModalWithDate(dateStr) {
+            openCreateModal();
+            selectedDate = dateStr;
+            document.getElementById("modal-date-label").innerText = `${selectedDate}`;
+        }
+
+        function openEditModal(event) {
+            editingEventId = event.id;
+            document.getElementById("modal-title").innerHTML = `<i data-lucide="edit" class="w-4 h-4 text-hygge-accent"></i> 予定の編集`;
+            document.getElementById("event-title").value = event.title;
+            document.getElementById("event-time").value = event.time;
+            document.getElementById("event-notification").value = event.notification || "none";
+            document.getElementById("modal-delete-btn").classList.remove("hidden");
+            
+            selectedDate = event.date;
+            document.getElementById("modal-date-label").innerText = `${selectedDate}`;
+            
+            selectColor(event.color);
+
+            document.getElementById("create-modal").classList.remove("hidden");
+            lucide.createIcons();
+        }
+
+        // モーダルを閉じる
+        function closeModal() {
+            document.getElementById("create-modal").classList.add("hidden");
+        }
+
+        // カラー選択（マイルドカラーマップ）
+        function selectColor(color) {
+            selectedColor = color;
+            
+            const colors = {
+                '#7A96B2': 'color-blue',
+                '#8FA190': 'color-green',
+                '#E6C18E': 'color-yellow',
+                '#C9948A': 'color-red'
+            };
+
+            for (let key in colors) {
+                const btn = document.getElementById(colors[key]);
+                if (key === color) {
+                    btn.className = `w-4.5 h-4.5 rounded-full border-2 border-white ring-2 ring-hygge-accent`;
+                    btn.style.backgroundColor = key;
+                } else {
+                    btn.className = `w-4.5 h-4.5 rounded-full`;
+                    btn.style.backgroundColor = key;
+                }
+            }
+        }
+
+        // 予定の保存 (新規＆更新)
+        function saveEvent() {
+            const titleInput = document.getElementById("event-title").value.trim();
+            const title = titleInput !== "" ? titleInput : "（無題の予定）";
+            const time = document.getElementById("event-time").value;
+            const notification = document.getElementById("event-notification").value;
+
+            if (editingEventId) {
+                // 更新
+                const index = events.findIndex(e => e.id === editingEventId);
+                if (index !== -1) {
+                    events[index].title = title;
+                    events[index].time = time;
+                    events[index].color = selectedColor;
+                    events[index].notification = notification;
+                }
+            } else {
+                // 新規作成
+                const newEvent = {
+                    id: 'event-' + Date.now(),
+                    title: title,
+                    date: selectedDate,
+                    time: time,
+                    color: selectedColor,
+                    notification: notification
+                };
+                events.push(newEvent);
+            }
+
+            renderEvents();
+            closeModal();
+
+            // 体験完了トースト
+            if (currentStep === 2) {
+                showSuccessBubble("予定を登録できました！手帳に予定が増えていくのはワクワクしますね。左の『次のステップへ』進みましょう。");
+            } else {
+                showSuccessBubble("予定を安全にカレンダーへ保存しました。");
+            }
+        }
+
+        // 予定の削除
+        function deleteEvent() {
+            if (editingEventId) {
+                events = events.filter(e => e.id !== editingEventId);
+                renderEvents();
+                closeModal();
+
+                // 体験案内
+                if (currentStep === 3) {
+                    showSuccessBubble("予定を削除しました！カレンダーをいつもすっきり清潔に保てますね。");
+                } else {
+                    showSuccessBubble("予定をカレンダーから取り除きました。");
+                }
+            }
+        }
+
+        // シミュレーターを元に戻す
+        function resetSimulator() {
+            events = [
+                {
+                    id: "default-1",
+                    title: "ランチミーティング 🍱",
+                    date: "6月4日",
+                    time: "12:00",
+                    color: "#7A96B2", // calBlue
+                    notification: "10min"
+                }
+            ];
+            renderEvents();
+            switchView('month');
+            document.getElementById("holiday-checkbox").checked = true;
+            toggleHoliday();
+            showSuccessBubble("シミュレーターの手帳を最初の状態に優しくリセットしました！");
+        }
+
+        // メッセージバブルの表示（トースト風）
+        function showSuccessBubble(message) {
+            // 既存のトーストがあれば削除
+            const existing = document.querySelectorAll(".hygge-toast");
+            existing.forEach(t => t.remove());
+
+            const bubble = document.createElement("div");
+            bubble.className = "hygge-toast fixed bottom-6 right-6 bg-hygge-text text-white text-xs px-5 py-4 rounded-2xl shadow-2xl z-50 transition-all transform translate-y-10 opacity-0 duration-300 max-w-sm flex items-start space-x-3 border border-hygge-woodLight/30";
+            bubble.innerHTML = `
+                <span class="text-base text-hygge-accent shrink-0">🕯️</span>
+                <span class="leading-relaxed font-light">${message}</span>
+            `;
+            document.body.appendChild(bubble);
+
+            // アニメーション表示
+            setTimeout(() => {
+                bubble.className = "hygge-toast fixed bottom-6 right-6 bg-hygge-text text-white text-xs px-5 py-4 rounded-2xl shadow-2xl z-50 transition-all transform translate-y-0 opacity-100 duration-300 max-w-sm flex items-start space-x-3 border border-hygge-woodLight/30";
+            }, 50);
+
+            // 自動消去
+            setTimeout(() => {
+                bubble.className = "hygge-toast fixed bottom-6 right-6 bg-hygge-text text-white text-xs px-5 py-4 rounded-2xl shadow-2xl z-50 transition-all transform translate-y-10 opacity-0 duration-300 max-w-sm flex items-start space-x-3 border border-hygge-woodLight/30";
+                setTimeout(() => bubble.remove(), 300);
+            }, 4500);
+        }
+    </script>
+</body>
+</html>
